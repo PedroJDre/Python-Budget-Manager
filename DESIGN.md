@@ -1,65 +1,76 @@
 # Design
 
-## The decision: loading returns errors instead of raising them
+## Release 2
 
-The interesting choice in this release is what `storage.load()` does when it
-meets a row it cannot accept.
+### Cleaning decision: report ambiguous values, never guess them
 
-The obvious implementation raises on the first bad row. It is shorter, and it
-is what most file readers do. I chose instead to return two lists, the
-transactions that loaded and the errors that did not, so the caller gets both
-at once.
+The validation in `quality.py` separates two kinds of messy values.
 
-The reason is the user. The sample file has six broken rows. If loading
-stopped at the first one, someone fixing that file would correct a row, run
-the app again, discover the next error, and repeat six times. Returning both
-lists means they see all six problems in one pass, and they still get a
-working report from the six valid rows while they fix the rest.
+**Normalised, because there is only one possible meaning:** surrounding spaces
+and letter case. `" Income"` and `"income"` mean the same thing, so they are
+stripped and lower-cased before checking.
 
-What I gave up is simplicity at the call site. Every caller now has to unpack
-a tuple and decide what to do with the errors, even when it does not care
-about them. `cli.py` prints them at startup; the tests assert on them. That
-is one extra line in each place, which was worth paying for an error report
-the user can act on in a single run.
+**Rejected, because there is more than one possible meaning:** `04/09/2026`
+could be 4 September or 9 April. Without `format="%Y-%m-%d"`, pandas would pick
+one silently. With the format and `errors="coerce"`, it becomes `NaT` and the row
+is reported. Duplicate ids follow the same rule: if `T103` appears twice, the
+program cannot know which row is right, so **both** are marked invalid
+(`duplicated(keep=False)`) instead of keeping the first.
 
-## Layering
+Invalid rows are never deleted or corrected. `split_valid_invalid()` puts every
+input row in exactly one of two tables, and the invalid table keeps the text
+exactly as the user wrote it, plus the line number and the reasons. The input
+file is only read, and a test checks that its bytes do not change.
 
-Dependencies point inward, toward the business logic:
+What I gave up: a user with one typo in a date loses that row from the analysis
+until they fix the file. I preferred a smaller correct report to a complete one
+built on a guess.
+
+### Architectural choice: a pipeline of small modules that return DataFrames
+
+```
+report.py (CLI)  ->  loader.py  ->  quality.py  ->  analysis.py
+                 ->  export.py
+```
+
+| Module | Only responsibility |
+|--------|--------------------|
+| `loader.py` | read the CSV as text; missing file, empty file, missing columns |
+| `quality.py` | type the values and decide which rows are invalid, and why |
+| `analysis.py` | summaries, ranking, percentages and filters, always grouped by currency |
+| `export.py` | write DataFrames to CSV, refusing to overwrite the input |
+| `report.py` | read the command line, print and call the rest |
+
+Every function except the ones in `report.py` takes a DataFrame and returns a
+DataFrame, and none of them prints. The terminal output and the CSV export are
+built from the same functions, so they cannot disagree, and the tests call the
+functions directly without capturing the screen.
+
+Errors are custom exceptions (`DataLoadError`, `ExportError`) raised where the
+problem is detected and turned into a message and exit code 1 only in `report.py`.
+
+Currency separation is not a check done at the end: `currency` is part of every
+`groupby` key, so there is no code path where two currencies are summed.
+
+The rules (allowed categories, kinds and currencies) still live only in
+`models.py`, shared by Release 1 and Release 2. Adding USD in Release 2 was a
+one-line change there.
+
+## Release 1
+
+### Loading returns errors instead of raising them
+
+`storage.load()` returns two lists, the transactions that loaded and the errors,
+instead of raising on the first bad row, so a user sees every problem in one
+run. Release 2 keeps the same idea with DataFrames: valid and invalid rows are
+returned together.
+
+### Layering
 
 ```
 cli.py  ->  services.py  ->  models.py
 cli.py  ->  storage.py   ->  validation.py  ->  models.py
 ```
 
-`models.py` imports nothing from the project. `services.py` never touches a
-file or reads the keyboard. `cli.py` contains no arithmetic at all: every
-number it prints comes from `services.report()` already calculated.
-
-The payoff shows up in the tests. Three of the four need no files, no
-temporary directories and no simulated input, because the functions they test
-only take values and return values.
-
-Validation happens once, at the boundary. `parse_transaction()` is the only
-way a `Transaction` gets built from raw input, and the dataclass is frozen, so
-once an object exists it is known to be valid. Nothing downstream re-checks a
-rule, and there is not a single `if amount > 0` outside `validation.py`.
-
-## Exit ticket
-
-**What did I verify?** That the six valid rows of the sample produce a balance
-of exactly 1625.60, asserted in `test_report_on_sample_data`, and that each of
-the six invalid rows is reported with the right line number, asserted in
-`test_invalid_rows_are_reported_with_their_row_number`. The latter pins down
-an off-by-one: the CSV header is line 1, so data rows are counted from 2.
-
-**Which boundary changed my design?** Adding a transaction silently deleted
-the six invalid rows from the working file. Loading drops them, so saving
-writes them out of existence. That contradicts the rule about never changing
-data silently. For Release 1 I documented it as a known limitation rather than
-rewriting storage, but it is the clearest example of a decision in one layer
-having a consequence two layers away.
-
-**What would I refactor in Release 2?** `action_add` in `cli.py`. It asks four
-questions and only then validates, so a single mistake discards all four
-answers. Prompting field by field, with a retry on each, would use the same
-validators and fix the worst part of the user experience.
+`services.py` never touches a file or reads the keyboard, and `cli.py` contains
+no arithmetic.
