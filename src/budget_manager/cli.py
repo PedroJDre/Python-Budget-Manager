@@ -17,6 +17,7 @@ Budget Manager
   5. Exit
 """
 
+
 def action_report(service):
     """Print income, expenses, balance and spending per category."""
     data = service.report()
@@ -28,6 +29,7 @@ def action_report(service):
         print("\nSpending by category:")
         for category, total in data["by_category"].items():
             print(f"  {category:<10} {total:>10.2f}")
+
 
 def action_list(service):
     """Print transactions, optionally filtered by month or category."""
@@ -43,6 +45,7 @@ def action_list(service):
             f"{t.id:<6} {t.date.isoformat():<12} {t.kind.value:<8} "
             f"{t.category:<10} {t.signed_amount:>10.2f}"
         )
+
 
 def action_add(service):
     """Prompt for a transaction, validate it, and persist it."""
@@ -97,8 +100,6 @@ def main():
             return 0
         else:
             print("Invalid option.")
-
-
 
 
 if __name__ == "__main__":

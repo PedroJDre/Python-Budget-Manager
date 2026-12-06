@@ -28,10 +28,13 @@ def print_invalid(invalid):
     if invalid.empty:
         print("All rows are valid.")
         return
-    print(f"{len(invalid)} invalid row(s) left out of the analysis "
-          "(the input file is not changed):")
+    print(
+        f"{len(invalid)} invalid row(s) left out of the analysis "
+        "(the input file is not changed):"
+    )
     for _, bad in invalid.iterrows():
         print(f"  Row {bad['row']} (id {bad['id']}): {bad['problems']}")
+
 
 def build_parser():
     """Describe the command-line options."""
@@ -42,7 +45,8 @@ def build_parser():
     parser.add_argument("--month", help="only this year-month, e.g. 2026-09")
     parser.add_argument("--category", help="only this category, e.g. food")
     parser.add_argument(
-        "--export", metavar="FOLDER",
+        "--export",
+        metavar="FOLDER",
         help="also write the reports as CSV files into FOLDER",
     )
     return parser
@@ -63,7 +67,9 @@ def main(argv=None):
 
     selected = filter_transactions(valid, month=args.month, category=args.category)
     if selected.empty:
-        print("\nNo valid transactions match. Months are written as YYYY-MM, e.g. 2026-09.")
+        print(
+            "\nNo valid transactions match. Months are written as YYYY-MM, e.g. 2026-09."
+        )
         return 0
 
     if args.month or args.category:

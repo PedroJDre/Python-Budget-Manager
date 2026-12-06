@@ -5,7 +5,6 @@ import os
 import tempfile
 from pathlib import Path
 
-
 from budget_manager.validation import ValidationError, parse_transaction
 
 FIELDNAMES = ["id", "date", "kind", "category", "amount", "currency"]
@@ -31,6 +30,7 @@ def load(path):
                 errors.append(str(exc))
     return transactions, errors
 
+
 def save(path, transactions):
     """Write all transactions to the file, atomically."""
     path = Path(path)
@@ -41,14 +41,16 @@ def save(path, transactions):
             writer = csv.DictWriter(handle, fieldnames=FIELDNAMES)
             writer.writeheader()
             for t in transactions:
-                writer.writerow({
-                    "id": t.id,
-                    "date": t.date.isoformat(),
-                    "kind": t.kind.value,
-                    "category": t.category,
-                    "amount": f"{t.amount:.2f}",
-                    "currency": t.currency,
-                })
+                writer.writerow(
+                    {
+                        "id": t.id,
+                        "date": t.date.isoformat(),
+                        "kind": t.kind.value,
+                        "category": t.category,
+                        "amount": f"{t.amount:.2f}",
+                        "currency": t.currency,
+                    }
+                )
         os.replace(tmp_name, path)
     except BaseException:
         os.unlink(tmp_name)

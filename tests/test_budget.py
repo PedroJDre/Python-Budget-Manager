@@ -6,14 +6,14 @@ import pytest
 
 from budget_manager.services import BudgetService
 from budget_manager.storage import load, save
-from budget_manager.validation import ValidationError, parse_amount, parse_transaction
+from budget_manager.validation import ValidationError, parse_amount
 
 SAMPLE = Path(__file__).resolve().parent.parent / "data" / "sample_transactions.csv"
 
 
 def test_report_on_sample_data():
     """Normal case: the 6 valid rows give a balance of 1625.60."""
-    transactions, errors = load(SAMPLE)
+    transactions, _ = load(SAMPLE)
     report = BudgetService(transactions).report()
 
     assert report["count"] == 6
@@ -41,6 +41,7 @@ def test_invalid_rows_are_reported_with_their_row_number():
     assert len(errors) == 6
     assert errors[0] == "Row 5: amount must be > 0, got -12.0"
     assert "category 'pizza' is not allowed" in errors[2]
+
 
 def test_save_and_load_round_trip(tmp_path):
     """Saving and reloading gives back identical transactions."""

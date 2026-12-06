@@ -36,7 +36,6 @@ class BudgetService:
             result = [t for t in result if t.category == category.strip().lower()]
         return sorted(result, key=lambda t: (t.date, t.id))
 
-
     def report(self, month=None):
         """Return income, expenses, balance and spending per category."""
         items = self.list(month=month)
@@ -45,7 +44,9 @@ class BudgetService:
         by_category = {}
         for t in items:
             if t.kind is TransactionKind.EXPENSE:
-                by_category[t.category] = round(by_category.get(t.category, 0) + t.amount, 2)
+                by_category[t.category] = round(
+                    by_category.get(t.category, 0) + t.amount, 2
+                )
         return {
             "count": len(items),
             "income": round(income, 2),

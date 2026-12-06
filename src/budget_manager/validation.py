@@ -1,4 +1,5 @@
 """Boundary checks with clear, actionable error messages."""
+
 from datetime import date
 
 from budget_manager.models import (
@@ -24,6 +25,7 @@ def parse_amount(raw: str) -> float:
         raise ValidationError(f"amount must be > 0, got {value}")
     return round(value, 2)
 
+
 def parse_date(raw: str) -> date:
     """Parse an ISO date (YYYY-MM-DD). Other formats are rejected."""
     text = str(raw).strip()
@@ -31,6 +33,7 @@ def parse_date(raw: str) -> date:
         return date.fromisoformat(text)
     except ValueError:
         raise ValidationError(f"date must be YYYY-MM-DD, got '{raw}'")
+
 
 def parse_category(raw: str) -> str:
     """Return a category from the controlled vocabulary."""
@@ -46,8 +49,11 @@ def parse_currency(raw: str) -> str:
     text = str(raw).strip().upper()
     if text not in SUPPORTED_CURRENCIES:
         allowed = ", ".join(SUPPORTED_CURRENCIES)
-        raise ValidationError(f"currency '{raw}' is not supported; use one of: {allowed}")
+        raise ValidationError(
+            f"currency '{raw}' is not supported; use one of: {allowed}"
+        )
     return text
+
 
 def parse_kind(raw: str) -> TransactionKind:
     """Return the TransactionKind for 'income' or 'expense'."""
@@ -57,6 +63,7 @@ def parse_kind(raw: str) -> TransactionKind:
     except ValueError:
         allowed = ", ".join(k.value for k in TransactionKind)
         raise ValidationError(f"kind '{raw}' is not valid; use one of: {allowed}")
+
 
 def parse_id(raw: str) -> str:
     """Return a non-empty transaction id."""

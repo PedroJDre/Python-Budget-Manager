@@ -16,6 +16,7 @@ def add_derived_columns(valid):
         expenses=valid["amount"].where(valid["kind"] == "expense", 0.0),
     )
 
+
 def summarise(valid, by):
     """Count, income, expenses and balance for each group in `by`."""
     data = add_derived_columns(valid)
@@ -37,6 +38,7 @@ def monthly_summary(valid):
     """One row per currency and year-month."""
     return summarise(valid, ["currency", "month"]).sort_values(["currency", "month"])
 
+
 def category_ranking(valid):
     """Total spent per currency and category, highest first."""
     data = add_derived_columns(valid)
@@ -46,6 +48,7 @@ def category_ranking(valid):
     return ranking.sort_values(
         ["currency", "total_spent", "category"], ascending=[True, False, True]
     ).round(2)
+
 
 def category_shares(valid):
     """Ranking plus each category's share of its currency's total expenses.
@@ -60,6 +63,7 @@ def category_shares(valid):
         ranking["total_spent"] / total.where(total > 0) * 100
     ).round(2)
     return ranking
+
 
 def filter_transactions(valid, month=None, category=None):
     """Return the valid rows for a year-month and/or a category.
