@@ -60,3 +60,16 @@ def category_shares(valid):
         ranking["total_spent"] / total.where(total > 0) * 100
     ).round(2)
     return ranking
+
+def filter_transactions(valid, month=None, category=None):
+    """Return the valid rows for a year-month and/or a category.
+
+    month is text like "2026-09"; None means every month.
+    category is matched case-insensitively; None means every category.
+    """
+    keep = pd.Series(True, index=valid.index)
+    if month:
+        keep = keep & (valid["date"].dt.strftime("%Y-%m") == month)
+    if category:
+        keep = keep & (valid["category"] == category.strip().lower())
+    return valid[keep].sort_values(["date", "id"])
