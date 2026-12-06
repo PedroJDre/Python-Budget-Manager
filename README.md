@@ -7,7 +7,7 @@ overview, a monthly summary, an expense ranking and category percentages, always
 
 Practice 2, Release 2. Master in Technology and Business, IE.
 
-**Reviewed commit:** `<commit id>` (see [Submission](#submission)).
+**Reviewed commit:** `61a4266` (see [Submission](#submission)).
 
 ## Setup
 
