@@ -9,7 +9,7 @@ class TransactionKind(str, Enum):
 
 ALLOWED_CATEGORIES = ("food", "transport", "housing", "leisure", "salary", "other")
 
-SUPPORTED_CURRENCIES = ("EUR",)
+SUPPORTED_CURRENCIES = ("EUR","USD")
 
 
 @dataclass(frozen=True)
