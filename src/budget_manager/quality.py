@@ -70,5 +70,7 @@ def split_valid_invalid(df):
     problems = find_problems(clean)
     is_valid = problems == ""
     valid = clean[is_valid]
-    invalid = df[~is_valid].assign(row=clean["row"], problems=problems)
+    invalid = df[~is_valid].assign(
+        row=clean.loc[~is_valid, "row"], problems=problems[~is_valid]
+    )
     return valid, invalid
